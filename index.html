@@ -256,6 +256,9 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
 .c-capa .rodape{position:absolute;left:0;right:0;bottom:28mm;text-align:center;font-family:Calibri,Carlito,"Liberation Sans",Arial,sans-serif;color:var(--ct);font-size:12pt}
 .c-anobox{border:.35mm solid var(--cv);padding:1.5mm 3mm;color:var(--ct);font-size:11pt;margin-bottom:5mm}
 .c-anobox u{text-decoration:none;border-bottom:.25mm solid #333;color:#000;display:inline-block;min-width:45mm;text-align:center}
+.c-anobox{display:flex;align-items:baseline;white-space:nowrap}
+.c-anobox u.g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0 4mm 0 2mm}
+.c-anobox u.a{min-width:22mm;margin-left:2mm}
 table.c-lista{width:100%;border-collapse:collapse}
 .c-lista th{border:.3mm solid var(--cv);color:var(--ct);font-weight:normal;font-size:11pt;height:5.5mm}
 .c-lista td{border:.3mm solid var(--cv);height:5.6mm;font-size:11pt}
@@ -334,7 +337,7 @@ table.c-hip{width:100%;border-collapse:collapse}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.4.0',
+  VERSAO: '1.4.1',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['1º Ano','2º Ano','3º Ano','1º ao 3º Ano (multisseriada)'],
@@ -1157,7 +1160,7 @@ const Print = {
     for(let p=0; p<Math.max(1,Math.ceil(al.length/40)); p++){
       const parte=al.slice(p*40,p*40+40); let rows='';
       for(let i=0;i<40;i++){ const a=parte[i]; rows+=`<tr><td class="o">${pad(p*40+i+1)}</td><td class="n">${a?esc(a.nome)+(mx?this.nomeAno(a):'')+(a.sit?` <small>(${SIT[a.sit]})</small>`:''):''}</td></tr>`; }
-      out.push(`<div class="pg" style="padding-top:12mm"><div class="c-anobox">Ano: <u>${esc(t.grupo)}${t.turma?' – '+esc(t.turma):''}</u> &nbsp;&nbsp;&nbsp;&nbsp; Ano Letivo: <u>${t.ano}</u></div>
+      out.push(`<div class="pg" style="padding-top:12mm"><div class="c-anobox">Ano:<u class="g" style="${((t.grupo||'')+(t.turma||'')).length>46?'font-size:9pt':''}">${esc(t.grupo)}${t.turma?' – '+esc(t.turma):''}</u>Ano Letivo:<u class="a">${t.ano}</u></div>
         <table class="c-lista"><thead><tr><th style="width:7%">Ord.</th><th>Nome do Estudante</th></tr></thead><tbody>${rows}</tbody></table></div>`);
     }
     return out.join('');
