@@ -38,6 +38,7 @@ A capa e as páginas de texto vêm do PDF exportado do Word.
 O resultado final vem da coluna situação do monitoramento.
 
 ## Versões
+- 1.2.0: brasão em vetor sem fundo branco (ícones e topo); acesso às turmas da Educação Infantil no mesmo aparelho.
 - 1.1.2: brasão da capa redesenhado em vetor (nítido em qualquer impressão).
 - 1.1.1: brasão da capa em alta resolução.
 - 1.1.0:
