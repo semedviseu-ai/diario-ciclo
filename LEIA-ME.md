@@ -38,6 +38,7 @@ A capa e as páginas de texto vêm do PDF exportado do Word.
 O resultado final vem da coluna situação do monitoramento.
 
 ## Versões
+- 1.1.1: brasão da capa em alta resolução.
 - 1.1.0:
   - Capa idêntica ao modelo (linhas verde e amarela).
   - Frequência com C, F e FJ.
