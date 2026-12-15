@@ -8,18 +8,39 @@ App do professor para o diário do Ciclo, da SEMED Viseu/PA. É separado do Diá
 
 ## O que vai para o monitoramento
 - Presenças e faltas por bimestre, e aulas dadas.
-- Nível de escrita por bimestre: PS, SI, SA, AL.
+  - Na chamada: C = compareceu, F = falta, FJ = falta justificada.
+  - FJ entra na soma como presença.
+- Nível de escrita: PS, SI, SA, AL.
+  - O professor lança a hipótese de escrita a cada mês.
+  - Cada bimestre recebe o nível do último mês avaliado dentro dele.
 - Se o gestor já lançou outro valor, vale o do gestor, e o app avisa o professor.
 
 ## O que fica no diário da turma (cópia no Drive)
 - Registro dos conteúdos e atividades.
 - Um parecer por estudante a cada mês.
+- Estudante que precisa de mais ajuda para avançar.
 - Observações.
 
 ## Impressão
-Segue o modelo oficial, na ordem: capa, hino, relação dos estudantes, frequência mensal, registro (contínuo), resumo dos pareceres (contínuo), frequência anual e resultado final, instruções normativas, competências da BNCC e códigos alfanuméricos.
+Segue o modelo oficial, na ordem:
+1. Capa
+2. Hino
+3. Relação dos estudantes
+4. Frequência mensal
+5. Registro (contínuo)
+6. Resumo dos pareceres (contínuo)
+7. Quadro mensal das hipóteses de escrita
+8. Frequência anual e resultado final
+9. Instruções normativas, competências da BNCC e códigos alfanuméricos
+
+A capa e as páginas de texto vêm do PDF exportado do Word.
 
 O resultado final vem da coluna situação do monitoramento.
 
 ## Versões
+- 1.1.0:
+  - Capa idêntica ao modelo (linhas verde e amarela).
+  - Frequência com C, F e FJ.
+  - Hipótese de escrita mensal com quadro impresso.
+  - Páginas fixas novas, a partir do PDF do Word.
 - 1.0.0: primeira versão.

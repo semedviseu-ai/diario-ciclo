@@ -96,6 +96,8 @@ nav.abas button.on svg{background:var(--verde-cl);border-radius:10px;padding:2px
 .pa button+button{border-left:1.5px solid var(--linha)}
 .pa button.p.on{background:var(--pres);color:#fff}
 .pa button.a.on{background:var(--aus);color:#fff}
+.pa button.j{font-size:14px}
+.pa button.j.on{background:#b7791f;color:#fff}
 .lista-cham li.inativo{opacity:.5}
 .cont{font-size:12px;color:var(--suave);text-align:right;margin-top:4px}
 .salvo{font-size:12px;color:var(--pres);font-weight:600}
@@ -110,6 +112,7 @@ table.grade thead .nome{z-index:3;background:var(--verde-cl)}
 table.grade td.nl,table.grade th.nl{background:#eef0ec;color:#aab}
 table.grade td.P{color:var(--pres);font-weight:800}
 table.grade td.A{color:#fff;background:var(--aus);font-weight:800}
+table.grade td.J{color:#fff;background:#b7791f;font-weight:800;font-size:10px}
 table.grade td.tot{font-weight:700;min-width:34px;background:#fafbf9}
 table.grade td.baixo{color:var(--aus)}
 .legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--suave);margin-top:8px}
@@ -203,6 +206,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
 .tf tbody td.o{font-size:11.5pt;color:var(--verde-esc)}
 .tf td.nl{background:#d9dcd6}
 .tf td.A{color:#b00000}
+.tf td.J{color:#8a5a00;font-size:6pt;letter-spacing:-.2px}
 .tf .diag{position:relative;height:7mm;background:linear-gradient(to top right,transparent calc(50% - .15mm),#7f8f7f,transparent calc(50% + .15mm)) var(--verde-cl)}
 .tf .diag .a{position:absolute;right:.6mm;top:.2mm;font-size:7.5pt}
 .tf .diag .b{position:absolute;left:.6mm;bottom:.1mm;font-size:7.5pt}
@@ -283,6 +287,16 @@ table.c-reg,table.c-par,table.c-res{width:100%;border-collapse:collapse}
 .c-res td{border:.25mm solid #333;text-align:center;font-size:9.5pt}
 .c-res td.o{color:var(--ct)}
 .c-res td.rf{font-size:7.5pt;font-weight:bold}
+.c-capa2 .cv{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;font-size:12pt;line-height:1.1;padding:0 2mm}
+table.c-hip{width:100%;border-collapse:collapse}
+.c-hip th,.c-hip td{border:.3mm solid #333;font-size:9.5pt;height:5.6mm;text-align:center}
+.c-hip th{color:var(--ct)}
+.c-hip td.r{text-align:left;padding-left:1.5mm;color:var(--ct);font-size:9pt}
+.c-hip td.r b{color:var(--ct)}
+.c-hip td.g{color:var(--ct);font-weight:bold;width:21mm;font-size:9.5pt;line-height:1.6}
+.c-ajuda{border:.3mm solid #333;border-top:0;padding:4mm 4mm 2mm;height:198mm;position:relative}
+.c-ajuda h3{text-align:center;color:var(--ct);font-size:10pt;margin:0 0 3mm}
+.c-ajuda .l{border-bottom:.25mm solid #00b050;height:6.3mm;font-size:10.5pt;line-height:6.6mm;white-space:nowrap;overflow:hidden;padding-left:1mm}
 .c-rotulo{text-align:center;font-weight:bold;font-size:12pt;margin-top:8mm}
 @media print{
   @page{size:A4 portrait;margin:0}
@@ -320,7 +334,7 @@ table.c-reg,table.c-par,table.c-res{width:100%;border-collapse:collapse}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.0.0',
+  VERSAO: '1.1.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['1º Ano','2º Ano','3º Ano','1º ao 3º Ano (multisseriada)'],
@@ -386,7 +400,7 @@ function novaTurma(dados){
   return Object.assign({
     codigo: 'LOCAL-'+uid().toUpperCase(), modo:'manual',
     escola:'', inep:'', professor:'', diretor:'', coordenador:'', ano, grupo:'', turma:'', turno:'',
-    alunos:[], freq:{}, reg:{}, par:{}, niv:{}, obsLista:'', obsMes:{},
+    alunos:[], freq:{}, reg:{}, par:{}, niv:{}, ajuda:'', obsLista:'', obsMes:{},
     cal:{ inicio:`${ano}-02-15`, fim:`${ano}-12-17`, naoLetivos:{}, extras:{} },
     bim:[{ini:`${ano}-02-15`,fim:`${ano}-04-30`},{ini:`${ano}-05-03`,fim:`${ano}-07-09`},{ini:`${ano}-07-26`,fim:`${ano}-10-01`},{ini:`${ano}-10-04`,fim:`${ano}-12-17`}],
     sync:{ pend:true, ultima:null, gestorBims:[], gestorNivBims:[], erro:null },
@@ -420,11 +434,11 @@ const Regras = {
   },
   chamadaFeita(t,d){ const f=t.freq[d]; return !!f && Object.keys(f).length>0; },
   contMes(t, al, a, m){
-    let p=0,f=0; for(const d of this.diasLetivosMes(t,a,m)){ const v=t.freq[d]?.[al.id]; if(v==='P')p++; else if(v==='A')f++; }
+    let p=0,f=0; for(const d of this.diasLetivosMes(t,a,m)){ const v=t.freq[d]?.[al.id]; if(v==='P'||v==='J')p++; else if(v==='A')f++; }
     return {p,f};
   },
   contPeriodo(t, al, ini, fim){
-    let p=0,f=0; for(const d in t.freq){ if(d<ini||d>fim||!this.letivo(t,d)) continue; const v=t.freq[d][al.id]; if(v==='P')p++; else if(v==='A')f++; }
+    let p=0,f=0; for(const d in t.freq){ if(d<ini||d>fim||!this.letivo(t,d)) continue; const v=t.freq[d][al.id]; if(v==='P'||v==='J')p++; else if(v==='A')f++; }
     return {p,f};
   },
   pct(c){ const tot=c.p+c.f; return tot? Math.round(c.p*1000/tot)/10 : null; },
@@ -451,6 +465,7 @@ const Entradas = {
     for(const b in (t.niv||{})) for(const id in t.niv[b]) if(t.niv[b][id]) o[`v|${b}|${id}`]=String(t.niv[b][id]);
     for(const k in t.obsMes) if(t.obsMes[k]) o['o|'+k]=t.obsMes[k];
     if(t.obsLista) o['x|lista']=t.obsLista;
+    if(t.ajuda) o['u|ajuda']=t.ajuda;
     for(const d in t.cal.naoLetivos) if(t.cal.naoLetivos[d]) o['n|'+d]=t.cal.naoLetivos[d];
     for(const d in t.cal.extras) if(t.cal.extras[d]) o['e|'+d]='1';
     for(const a of t.alunos){ if(a.nasc) o[`a|${a.id}|nasc`]=a.nasc; if(a.entrada) o[`a|${a.id}|entrada`]=a.entrada; if(a.sitManual && a.sitData) o[`a|${a.id}|sitData`]=a.sitData; }
@@ -474,6 +489,7 @@ const Entradas = {
       case 'v': { t.niv=t.niv||{}; const nb=(t.niv[p[1]]=t.niv[p[1]]||{}); if(v) nb[p[2]]=+v; else delete nb[p[2]]; break; }
       case 'o': if(v) t.obsMes[p[1]]=v; else delete t.obsMes[p[1]]; break;
       case 'x': t.obsLista=v; break;
+      case 'u': t.ajuda=v; break;
       case 'n': if(v) t.cal.naoLetivos[p[1]]=v; else delete t.cal.naoLetivos[p[1]]; break;
       case 'e': if(v) t.cal.extras[p[1]]=true; else delete t.cal.extras[p[1]]; break;
       case 'a': { const a=t.alunos.find(x=>x.id===p[1]); if(a){ a[p[2]]=v; if(p[2]==='sitData') a.sitManual=!!v; } break; }
@@ -702,7 +718,7 @@ const App = {
   /* ---------- DIA: chamada + registro ---------- */
   vDia(t){
     const d=this.dia, dt=parse(d), motivo=Regras.motivoNaoLetivo(t,d), al=Regras.ordenados(t);
-    const f=t.freq[d]||{}; let p=0,a=0; for(const k in f){ if(f[k]==='P')p++; else if(f[k]==='A')a++; }
+    const f=t.freq[d]||{}; let p=0,a=0,j=0; for(const k in f){ if(f[k]==='P')p++; else if(f[k]==='A')a++; else if(f[k]==='J')j++; }
     const ativos = al.filter(x=>Regras.ativo(x,d)).length;
     const gest = Regras.gestorNoDia(t,d);
     let html = `<div class="card">
@@ -718,10 +734,10 @@ const App = {
       html += `<div class="linha"><button class="btn" onclick="App.proximoLetivo(-1)">‹ Dia letivo anterior</button><span class="esp"></span><button class="btn" onclick="App.proximoLetivo(1)">Próximo dia letivo ›</button></div>`;
       return html;
     }
-    html += `<div class="resumo-dia"><div><b style="color:var(--pres)">${p}</b><small>Presentes</small></div><div><b style="color:var(--aus)">${a}</b><small>Ausentes</small></div><div><b>${ativos-p-a}</b><small>Sem marcar</small></div></div></div>`;
+    html += `<div class="resumo-dia"><div><b style="color:var(--pres)">${p}</b><small>C · compareceu</small></div><div><b style="color:var(--aus)">${a}</b><small>F · falta</small></div><div><b style="color:#b7791f">${j}</b><small>FJ · justificada</small></div><div><b>${ativos-p-a-j}</b><small>Sem marcar</small></div></div></div>`;
     if(gest) html += `<div class="aviso">A frequência do ${Regras.bimDe(t,d)}º bimestre foi lançada ou corrigida pelo gestor no monitoramento. Para o monitoramento valem os números do gestor; o que você marcar aqui continua no diário impresso.</div>`;
     html += `<div class="card"><div class="linha" style="margin-bottom:6px"><h2 style="margin:0">Chamada</h2><span class="esp"></span>
-      <button class="btn peq" onclick="App.todosPresentes()">Todos presentes</button></div>`;
+      <button class="btn peq" onclick="App.todosPresentes()">Todos C</button></div>`;
     if(!al.length) html += `<p class="sub">Nenhum estudante cadastrado. <a href="#turma" onclick="App.irPara('turma','criancas');return false">Cadastrar estudantes</a></p>`;
     html += `<ul class="lista-cham">${al.map(x=>{
       const ok=Regras.ativo(x,d), v=f[x.id]||'';
@@ -729,7 +745,7 @@ const App = {
       const fs = ok ? Regras.faltasSeguidas(t,x,d) : 0;
       return `<li class="${ok?'':'inativo'}"><span class="ord">${pad(x.ord)}</span><div class="nm"><b>${esc(x.nome)}${x.ano && Print.mista(t)?` <span class="tag cin">${x.ano}º</span>`:''}</b>
         ${info?`<small>${info}</small>`: fs>=3?`<small style="color:var(--aus);font-weight:600">${fs} faltas seguidas</small>`:''}</div>
-        ${ok?`<div class="pa"><button class="p ${v==='P'?'on':''}" onclick="App.marcar('${x.id}','P')">P</button><button class="a ${v==='A'?'on':''}" onclick="App.marcar('${x.id}','A')">A</button></div>`:''}
+        ${ok?`<div class="pa"><button class="p ${v==='P'?'on':''}" title="Compareceu" onclick="App.marcar('${x.id}','P')">C</button><button class="a ${v==='A'?'on':''}" title="Falta" onclick="App.marcar('${x.id}','A')">F</button><button class="j ${v==='J'?'on':''}" title="Falta justificada (conta como presença)" onclick="App.marcar('${x.id}','J')">FJ</button></div>`:''}
       </li>`;}).join('')}</ul></div>`;
     const reg = t.reg[d]||'';
     html += `<div class="card"><h2>Registro dos conteúdos curriculares e atividades desenvolvidas</h2>
@@ -744,7 +760,7 @@ const App = {
   proximoLetivo(n){ const t=DB.t; let d=this.dia; for(let i=0;i<60;i++){ d=somaDias(d,n); if(d<t.cal.inicio||d>t.cal.fim) break; if(Regras.letivo(t,d)){ this.dia=d; break; } } this.render(); },
   tornarLetivo(d){ const t=DB.t; delete t.cal.naoLetivos[d]; t.cal.extras[d]=true; DB.mudou(); this.render(); },
   marcar(id, v){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; if(t.freq[d][id]===v) delete t.freq[d][id]; else t.freq[d][id]=v; if(!Object.keys(t.freq[d]).length) delete t.freq[d]; DB.mudou(); this.render(); },
-  todosPresentes(){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; for(const a of t.alunos) if(Regras.ativo(a,d) && !t.freq[d][a.id]) t.freq[d][a.id]='P'; DB.mudou(); this.render(); toast('Os que não estavam marcados ficaram presentes. Toque em "A" para quem faltou.'); },
+  todosPresentes(){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; for(const a of t.alunos) if(Regras.ativo(a,d) && !t.freq[d][a.id]) t.freq[d][a.id]='P'; DB.mudou(); this.render(); toast('Os que não estavam marcados ficaram com C. Toque em "F" para quem faltou ou "FJ" para falta justificada.'); },
   salvarReg(v){
     const t=DB.t, d=this.dia; if(v.trim()) t.reg[d]=v; else delete t.reg[d];
     clearTimeout(this.timer); $('#salvoReg').textContent='';
@@ -771,11 +787,11 @@ const App = {
     al.forEach((x,ix)=>{
       h += `<tr><td class="nome" title="${esc(x.nome)}">${pad(x.ord)} ${esc(x.nome)}</td>`;
       for(let i=1;i<=n;i++){ const d=ds(a,m,i); if(!Regras.letivo(t,d)) { h+='<td class="nl"></td>'; continue; }
-        const v=t.freq[d]?.[x.id]||''; h+=`<td class="${v}" onclick="App.dia='${d}';App.irPara('dia')" style="cursor:pointer">${v}</td>`; }
+        const v=t.freq[d]?.[x.id]||''; h+=`<td class="${v}" onclick="App.dia='${d}';App.irPara('dia')" style="cursor:pointer">${LETRA[v]||''}</td>`; }
       const c=linhas[ix], p=Regras.pct(c);
       h += `<td class="tot">${c.p}</td><td class="tot">${c.f}</td><td class="tot ${p!==null&&p<CONFIG.MIN_FREQ?'baixo':''}">${p===null?'':Math.round(p)}</td></tr>`;
     });
-    h += `</tbody></table></div><div class="legenda"><span><i style="background:var(--pres)"></i>P presente</span><span><i style="background:var(--aus)"></i>A ausente</span><span><i style="background:#eef0ec"></i>não letivo</span><span>Toque num dia para abrir a chamada</span></div></div>`;
+    h += `</tbody></table></div><div class="legenda"><span><i style="background:var(--pres)"></i>C compareceu</span><span><i style="background:var(--aus)"></i>F falta</span><span><i style="background:#b7791f"></i>FJ falta justificada (conta como presença)</span><span><i style="background:#eef0ec"></i>não letivo</span><span>Toque num dia para abrir a chamada</span></div></div>`;
     if(alertas.length) h += `<div class="card"><h2>Atenção à frequência (acumulado do ano)</h2><ul class="itens">${alertas.map(o=>`<li><span class="esp">${esc(o.x.nome)}</span><span class="tag red">${String(Regras.pct(o.c)).replace('.',',')}%</span></li>`).join('')}</ul>
       <p class="sub" style="font-size:12px;margin:8px 0 0">A frequência mínima no Ensino Fundamental é ${CONFIG.MIN_FREQ}% das aulas dadas.</p></div>`;
     h += `<div class="card"><h2>Observação do mês</h2><textarea rows="3" placeholder="Aparece no campo OBSERVAÇÃO da folha de frequência" oninput="App.salvarObsMes(this.value)">${esc(t.obsMes[this.mes]||'')}</textarea></div>`;
@@ -809,35 +825,51 @@ const App = {
     clearTimeout(this.timer); this.timer=setTimeout(()=>DB.mudou(),600);
   },
   vNiveis(t){
-    const b=this.bimNiv||Regras.bimDe(t,hojeDS())||1, nv=(t.niv||{})[b]||{}, per=t.bim[b-1];
-    this.bimNiv=b;
-    const al=Regras.ordenados(t).filter(x=>!(x.sit && x.sitData && x.sitData<per.ini));
-    const gest=(t.sync.gestorNivBims||[]).includes(b);
-    let h=`<div class="seg">${[1,2,3,4].map(i=>`<button class="${i===b?'on':''}" onclick="App.bimNiv=${i};App.render()">${i}º Bimestre</button>`).join('')}</div>`;
-    if(gest) h+=`<div class="aviso">O nível de escrita do ${b}º bimestre foi lançado ou corrigido pelo gestor no monitoramento. Para o monitoramento valem os níveis do gestor.</div>`;
+    const meses=mesesNivel(t);
+    if(!meses.length) return `<div class="card"><p class="sub">O calendário da turma ainda não tem meses letivos.</p></div>`;
+    if(!this.mesNiv || !meses.includes(this.mesNiv)){ const h0=chaveMes(hojeDS()); this.mesNiv = meses.includes(h0) ? h0 : (meses.filter(k=>k<=h0).pop() || meses[0]); }
+    const k=this.mesNiv, [a,m]=k.split('-').map(Number), b=bimDoMes(t,k), nv=(t.niv||{})[k]||{}, ini=k+'-01', fim=k+'-'+pad(diasNoMes(a,m));
+    const al=Regras.ordenados(t).filter(x=>!(x.sit && x.sitData && x.sitData<ini) && !(x.entrada && x.entrada>fim));
+    const gest=b && (t.sync.gestorNivBims||[]).includes(b);
+    let h=`<div class="seg">${meses.map(kk=>`<button class="${kk===k?'on':''}" onclick="App.mesNiv='${kk}';App.render()">${MESES[+kk.slice(5)-1].slice(0,3)}</button>`).join('')}</div>`;
+    if(gest) h+=`<div class="aviso">O nível de escrita do ${b}º bimestre foi lançado ou corrigido pelo gestor no monitoramento. Para o monitoramento valem os níveis do gestor; o que você marcar aqui continua no diário impresso.</div>`;
     const cont=[0,0,0,0,0]; let def=0; al.forEach(x=>{ const v=+nv[x.id]||0; cont[v]++; const e=esperadoNivel(x.ano,b); if(v && e && v<e) def++; });
-    h+=`<div class="kpis">${NIVEIS.map(n=>`<div class="kpi"><small>${n.l}</small><b>${cont[n.v]}</b></div>`).join('')}</div>`;
-    h+=`<div class="card"><div class="linha"><h2 style="margin:0">Nível de escrita · ${b}º bimestre</h2><span class="esp"></span>${def?`<span class="tag red">${def} abaixo do esperado</span>`:''}</div>
-      <p class="sub" style="margin:4px 0 10px">Toque no nível de cada estudante (toque de novo para apagar). O esperado depende do ano e do semestre.</p>
+    const aval=al.length-cont[0];
+    h+=`<div class="kpis"><div class="kpi"><small>Avaliados</small><b>${aval} de ${al.length}</b></div>${NIVEIS.map(n=>`<div class="kpi"><small>${n.l}</small><b>${cont[n.v]}</b></div>`).join('')}</div>`;
+    h+=`<div class="card"><div class="linha"><h2 style="margin:0">Hipótese de escrita · ${MESES[m-1]}</h2><span class="esp"></span>${def?`<span class="tag red">${def} abaixo do esperado</span>`:''}</div>
+      <p class="sub" style="margin:4px 0 10px">Toque no nível de cada estudante (toque de novo para apagar). ${b?`${MESES[m-1]} conta para o ${b}º bimestre: o monitoramento recebe o último mês avaliado do bimestre.`:''}</p>
       <ul class="lista-cham">${al.map(x=>{ const v=+nv[x.id]||0, e=esperadoNivel(x.ano,b);
         return `<li><span class="ord">${pad(x.ord)}</span><div class="nm"><b>${esc(x.nome)}</b><small>${x.ano?x.ano+'º ano':'ano não informado'}${e?` · esperado: ${NIVEIS[e-1].l}`:''}${v&&e&&v<e?' · <span style="color:var(--aus);font-weight:700">abaixo do esperado</span>':''}</small></div>
           <div class="niv">${NIVEIS.map(n=>`<button class="${v===n.v?'on':''}" title="${n.l}" onclick="App.marcarNivel('${x.id}',${n.v})">${n.s}</button>`).join('')}</div></li>`; }).join('')}</ul>
       <p class="sub" style="font-size:12px;margin:10px 0 0">PS = Pré-silábico · SI = Silábico · SA = Silábico-alfabético · AL = Alfabético</p></div>`;
+    h+=`<div class="card"><h2>Estudante que precisa de mais ajuda para avançar</h2>
+      <p class="sub" style="margin:-4px 0 8px">Aparece no quadro de hipóteses de escrita do diário impresso (um só para o ano).</p>
+      <textarea id="txAjuda" rows="5" placeholder="Nome do estudante e o que ele precisa para avançar…" oninput="App.salvarAjuda(this.value)">${esc(t.ajuda||'')}</textarea>
+      <div class="linha" style="margin-top:6px"><button class="btn peq" onclick="App.sugerirAjuda()">Incluir quem está abaixo do esperado em ${MESES[m-1].toLowerCase()}</button></div></div>`;
     return h;
   },
   marcarNivel(id, v){
-    const t=DB.t, b=this.bimNiv; t.niv=t.niv||{}; t.niv[b]=t.niv[b]||{};
-    if(+t.niv[b][id]===v) delete t.niv[b][id]; else t.niv[b][id]=v;
+    const t=DB.t, k=this.mesNiv; t.niv=t.niv||{}; t.niv[k]=t.niv[k]||{};
+    if(+t.niv[k][id]===v) delete t.niv[k][id]; else t.niv[k][id]=v;
+    if(!Object.keys(t.niv[k]).length) delete t.niv[k];
     DB.mudou(); this.render();
+  },
+  salvarAjuda(v){ const t=DB.t; t.ajuda=v.trim()?v:''; clearTimeout(this.timer); this.timer=setTimeout(()=>DB.mudou(),600); },
+  sugerirAjuda(){
+    const t=DB.t, k=this.mesNiv, b=bimDoMes(t,k), nv=(t.niv||{})[k]||{};
+    const abaixo=Regras.ordenados(t).filter(x=>{ const v=+nv[x.id]||0, e=esperadoNivel(x.ano,b); return v && e && v<e && !(t.ajuda||'').includes(x.nome); });
+    if(!abaixo.length){ toast('Ninguém abaixo do esperado neste mês (ou já está na lista).'); return; }
+    const linhas=abaixo.map(x=>`${x.nome}${x.ano?` (${x.ano}º ano)`:''} – ${NIVEIS[nv[x.id]-1].l} em ${MESES[+k.slice(5)-1].toLowerCase()}; esperado ${NIVEIS[esperadoNivel(x.ano,b)-1].l}.`);
+    t.ajuda=((t.ajuda||'').trim()? t.ajuda.trim()+'\n' : '')+linhas.join('\n'); DB.mudou(); this.render();
   },
 
   /* ---------- IMPRIMIR ---------- */
   vImp(t){
-    const meses=Regras.mesesLetivos(t); if(this.selImp && this.selImp.codigo!==t.codigo) this.selImp=null; this.selImp = this.selImp || {codigo:t.codigo, capa:true, inst:true, lista:true, freq:true, reg:true, par:true, res:true, meses:{}};
+    const meses=Regras.mesesLetivos(t); if(this.selImp && this.selImp.codigo!==t.codigo) this.selImp=null; this.selImp = this.selImp || {codigo:t.codigo, capa:true, inst:true, lista:true, freq:true, reg:true, par:true, hip:true, res:true, meses:{}};
     const s=this.selImp; meses.forEach(([a,m])=>{ const k=ds(a,m,1).slice(0,7); if(s.meses[k]===undefined) s.meses[k]= Regras.aulasMes(t,a,m).dadas>0 || !!Object.keys(t.reg).find(d=>d.startsWith(k)) || !!Object.keys((t.par||{})[k]||{}).length; });
     const pags = Print.contar(t, s);
     let h = `<div class="card"><h2>Imprimir o diário</h2><p class="sub" style="margin-top:-6px">Mesmo layout do diário oficial do Ciclo de Alfabetização, em A4 retrato.</p>
-      <div class="contador-papel"><b>${pags}</b><div><b style="font-size:15px">folha${pags>1?'s':''} A4</b><br><small class="sub">o diário em branco tem 43 folhas</small></div></div>`;
+      <div class="contador-papel"><b>${pags}</b><div><b style="font-size:15px">folha${pags>1?'s':''} A4</b><br><small class="sub">o diário em branco tem 45 folhas</small></div></div>`;
     const ck=(k,tit,sub)=>`<label class="check"><input type="checkbox" ${s[k]?'checked':''} onchange="App.selImp.${k}=this.checked;App.render()"><span class="esp">${tit}<small>${sub}</small></span></label>`;
     h += ck('capa','Capa','Escola, professor(a), ano de estudo, turma, turno e ano letivo');
     h += ck('inst','Textos do diário','Hino de Viseu no início; instruções normativas, 10 competências gerais da BNCC e códigos alfanuméricos no fim (5 páginas, iguais ao diário oficial)');
@@ -846,6 +878,7 @@ const App = {
     h += ck('reg','Registro dos conteúdos','Ocupa só o que foi escrito; cada mês traz aulas previstas e dadas; assinaturas em cada folha');
     h += ck('par','Resumo dos pareceres','Só os estudantes com parecer em cada mês, um mês depois do outro');
     if(s.freq||s.reg||s.par) h += `<div class="meses-ck">${meses.map(([a,m])=>{const k=ds(a,m,1).slice(0,7);return `<label><input type="checkbox" ${s.meses[k]?'checked':''} onchange="App.selImp.meses['${k}']=this.checked;App.render()">${MESES[m-1].slice(0,3)}</label>`;}).join('')}</div>`;
+    h += ck('hip','Hipóteses de escrita','Quadro mês a mês: estudantes avaliados e quantos em cada nível (PS, SI, SA, AL), com os que precisam de mais ajuda');
     h += ck('res','Frequência anual e resultado final','Presenças e faltas por bimestre, frequência anual e o resultado final que está no monitoramento');
     h += `<button class="btn pri bloco" style="margin-top:14px" onclick="Print.imprimir()" ${pags?'':'disabled'}>Imprimir / salvar em PDF</button>
       <p class="sub" style="font-size:12px;margin:8px 0 0">Na janela de impressão, escolha papel A4, margens "Nenhuma" e ative "Gráficos de fundo" para as cores saírem.</p></div>`;
@@ -974,6 +1007,11 @@ const App = {
 };
 
 /* ---------------- impressão fiel ao modelo do Ciclo ---------------- */
+const LETRA={P:'C',A:'F',J:'FJ'};
+const MESES_HIP=[2,3,4,5,6,8,9,10,11,12];
+const mesesNivel=t=>Regras.mesesLetivos(t).filter(([a,m])=>MESES_HIP.includes(m)).map(([a,m])=>ds(a,m,1).slice(0,7));
+/* bimestre a que o mês pertence (dia 15 dentro do bimestre; senão o último bimestre que toca o mês) */
+const bimDoMes=(t,k)=>{ const b=t.bim||[]; const d15=k+'-15'; for(let i=0;i<b.length;i++) if(b[i] && d15>=b[i].ini && d15<=b[i].fim) return i+1; let r=0; for(let i=0;i<b.length;i++) if(b[i] && b[i].ini<=k+'-31' && b[i].fim>=k+'-01') r=i+1; return r; };
 const NIVEIS=[{v:1,s:'PS',l:'Pré-silábico'},{v:2,s:'SI',l:'Silábico'},{v:3,s:'SA',l:'Silábico-alfabético'},{v:4,s:'AL',l:'Alfabético'}];
 const esperadoNivel=(ano,b)=>{ ano=+ano; const s=b<=2?0:1; return ano===1?[1,2][s]:ano===2?[3,4][s]:ano===3?4:null; };
 const Print = {
@@ -1037,27 +1075,46 @@ const Print = {
     return this.paginar(L, CONFIG.LINHAS_PARECER);
   },
   PAGINAS_INICIO: ['p02'],
-  PAGINAS_FIM: ['p40','p41','p42','p43'],
+  PAGINAS_FIM: ['p42','p43','p44','p45'],
   contar(t,s){
     let n=0; if(s.capa)n++; if(s.inst) n+=this.PAGINAS_INICIO.length+this.PAGINAS_FIM.length; if(s.lista) n+=Math.max(1,Math.ceil(t.alunos.filter(a=>!a.oculto).length/40));
     for(const k in s.meses){ if(s.meses[k] && s.freq) n++; }
     if(s.reg) n+=this.paginarRegistro(t,s).length;
     if(s.par) n+=this.paginarPareceres(t,s).length;
+    if(s.hip) n++;
     if(s.res) n++;
     return n;
   },
   pgsFixas(lista){ return lista.map(p=>`<div class="pg pgimg"><img src="paginas/${p}.svg" alt=""></div>`).join(''); },
+  /* capa: o próprio desenho do diário oficial (exportado do Word) com os dados escritos por cima */
   pgCapa(t){
-    const e2 = s => esc(s||'');
-    return `<div class="pg c-capa"><div class="lin l1"></div><div class="lin l2"></div><div class="lin l3"></div>
-      <img class="marca" src="${BRASAO}" alt="">
-      <div class="cab"><div class="a">PREFEITURA MUNICIPAL DE VISEU</div><div class="a">Secretaria Municipal de Educação-Semed</div><div class="b">DEPARTAMENTO DE ENSINO DA EDUCAÇÃO BÁSICA</div><div class="b">ENSINO FUNDAMENTAL MENOR</div></div>
-      <h1>DIÁRIO DE CLASSE</h1><div class="sub1">1º ao 3º Ano</div><div class="sub2">CICLO DE ALFABETIZAÇÃO</div><div class="sub3">Ensino Fundamental</div>
-      <div class="cx" style="margin-top:7mm"><div class="rot">Nome da Escola</div><div class="val">${e2(t.escola)}${t.inep?' – INEP '+e2(t.inep):''}</div></div>
-      <div class="cx" style="margin-top:6mm"><div class="rot">Professor (a)</div><div class="val">${e2(t.professor)}</div></div>
-      <div class="dois" style="margin-top:20mm"><div><div class="rot">Ano de Estudo</div><div class="val">${e2(t.grupo)}</div></div><div><div class="rot">Turma</div><div class="val">${e2(t.turma)}</div></div></div>
-      <div class="dois" style="margin-top:6mm"><div><div class="rot">Turno</div><div class="val">${e2(t.turno)}</div></div><div><div class="rot">Ano Letivo</div><div class="val">${t.ano}</div></div></div>
-      <div class="rodape">Viseu - Pará – Brasil</div></div>`;
+    const e2 = s => esc(s||''), mm=v=>(v*25.4/72).toFixed(1)+'mm';
+    const cx=(x1,y1,x2,y2,val,fs)=>`<div class="cv" style="left:${mm(x1)};top:${mm(y1)};width:${mm(x2-x1)};height:${mm(y2-y1)};${fs?'font-size:'+fs:''}">${val}</div>`;
+    const esc1 = (t.escola||'') + (t.inep?' – INEP '+t.inep:'');
+    return `<div class="pg pgimg c-capa2"><img src="paginas/capa.svg" alt="">
+      ${cx(72,360,521,400,e2(esc1), esc1.length>60?'10.5pt':'')}
+      ${cx(72,441,521,480,e2(t.professor))}
+      ${cx(88,578,269,604,e2(t.grupo), (t.grupo||'').length>18?'10.5pt':'')}
+      ${cx(326,578,505,604,e2(t.turma))}
+      ${cx(88,645,269,671,e2(t.turno))}
+      ${cx(326,645,505,671,t.ano)}</div>`;
+  },
+  /* quadro mensal das hipóteses de escrita + estudantes que precisam de mais ajuda */
+  pgHipotese(t){
+    const mesesT=mesesNivel(t), cols=MESES_HIP.map(m=>mesesT.find(k=>+k.slice(5)===m)||null);
+    const rot=['Fever.','Març.','Abril','Maio','Junho','Agost.','Setem.','Out.','Nov.','Dez.'];
+    const cnt=cols.map(k=>{ const c=[0,0,0,0,0]; if(!k) return null; const nv=(t.niv||{})[k]||{}, ini=k+'-01'; let n=0; t.alunos.forEach(x=>{ const v=+nv[x.id]; if(v>=1&&v<=4 && !(x.sit && x.sitData && x.sitData<ini)){ c[v]++; n++; } }); c[0]=n; return n?c:null; });
+    const cel=(i,v)=>`<td>${cnt[i]?cnt[i][v]:''}</td>`;
+    const lin=(rotulo,v,extra)=>`<tr>${extra||''}<td class="r">${rotulo}</td>${cols.map((k,i)=>cel(i,v)).join('')}</tr>`;
+    const L=this.quebrar(t.ajuda||'', 180*this.mm, '10.5pt "Times New Roman", Times, Tinos, serif');
+    let ls=''; for(let i=0;i<29;i++) ls+=`<div class="l">${esc(L[i]||'')}</div>`;
+    return `<div class="pg" style="padding-top:12mm">
+      <table class="c-hip"><thead><tr><th colspan="2">Mês</th>${rot.map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>
+        <tr><td colspan="2" class="r" style="font-weight:bold">Número do Estudante avaliados(a)</td>${cols.map((k,i)=>cel(i,0)).join('')}</tr>
+        ${lin('Pré-silábico – <b>PS</b>',1,'<td rowspan="4" class="g">Hipótese<br>De<br>Escrita</td>')}
+        ${lin('Silábica- <b>SI</b>',2)}${lin('Silábico alfabético – <b>SA</b>',3)}${lin('Alfabético – <b>AL</b>',4)}
+      </tbody></table>
+      <div class="c-ajuda"><h3>Estudante que precisa de mais ajuda para avançar:</h3>${ls}</div></div>`;
   },
   pgLista(t){
     const al=Regras.ordenados(t), out=[], mx=this.mista(t);
@@ -1078,7 +1135,7 @@ const Print = {
       for(let i=1;i<=31;i++){
         if(i>n){ tds+='<td class="nl"></td>'; continue; }
         const d=ds(a,m,i); if(!Regras.letivo(t,d)){ tds+='<td class="nl"></td>'; continue; }
-        const v = x ? (t.freq[d]?.[x.id]||'') : ''; tds+=`<td class="${v}">${v}</td>`;
+        const v = x ? (t.freq[d]?.[x.id]||'') : ''; tds+=`<td class="${v}">${LETRA[v]||''}</td>`;
       }
       if(x){ const c=Regras.contMes(t,x,a,m); if(c.p||c.f){P=c.p;F=c.f;} }
       rows+=`<tr style="height:${alt}mm"><td class="o">${pad(r+1)}</td>${tds}<td>${P}</td><td>${F}</td></tr>`;
@@ -1139,6 +1196,7 @@ const Print = {
     if(s.freq) for(const [a,m] of Regras.mesesLetivos(t)){ const k=ds(a,m,1).slice(0,7); if(s.meses[k]) h+=this.pgFreq(t,a,m); }
     if(s.reg) h+=this.pgsRegistro(t,s);
     if(s.par) h+=this.pgsPareceres(t,s);
+    if(s.hip) h+=this.pgHipotese(t);
     if(s.res) h+=this.pgResultado(t);
     if(s.inst) h+=this.pgsFixas(this.PAGINAS_FIM);
     return h;
@@ -1163,12 +1221,13 @@ const Demo = {
     t.alunos[9].sit='T'; t.alunos[9].sitData='2026-09-01';
     t.cal.naoLetivos={'2026-07-13':'Recesso escolar','2026-07-14':'Recesso escolar','2026-07-15':'Recesso escolar','2026-07-16':'Recesso escolar','2026-07-17':'Recesso escolar','2026-07-20':'Recesso escolar','2026-07-21':'Recesso escolar','2026-07-22':'Recesso escolar','2026-07-23':'Recesso escolar','2026-07-24':'Recesso escolar'};
     const fim='2026-11-27'; let d=t.cal.inicio;
-    while(d<=fim){ if(Regras.letivo(t,d)){ t.freq[d]={}; t.alunos.forEach((a,i)=>{ if(!Regras.ativo(a,d)) return; const lim = i===4? .35 : i===13? .2 : .07; t.freq[d][a.id]= rnd()<lim?'A':'P'; }); } d=somaDias(d,1); }
+    while(d<=fim){ if(Regras.letivo(t,d)){ t.freq[d]={}; t.alunos.forEach((a,i)=>{ if(!Regras.ativo(a,d)) return; const lim = i===4? .35 : i===13? .2 : .07; const r=rnd(); t.freq[d][a.id]= r<lim?'A': r<lim+.02?'J':'P'; }); } d=somaDias(d,1); }
     const cont=['Língua Portuguesa: leitura compartilhada do conto "A Bela Adormecida"; reconto oral e escrita coletiva do final da história (EF15LP15).','Matemática: contagem e agrupamentos de 10 com palitos; registro dos números até 50 no caderno (EF01MA01).','Língua Portuguesa: ditado de palavras com sílabas simples (CV) e correção coletiva no quadro; os do 3º ano produziram frases.','Ciências: partes do corpo humano e cuidados com a higiene; cartaz coletivo (EF01CI02).','Matemática: situações-problema de adição e subtração com o material dourado (EF02MA06).','História: linha do tempo da minha vida com fotos trazidas de casa (EF01HI01).','Arte: releitura de obra de Tarsila do Amaral com recorte e colagem.','Língua Portuguesa: alfabeto móvel — formação de palavras do campo semântico "frutas da região" (açaí, cupuaçu, bacuri).'];
     Object.keys(t.freq).forEach((d,i)=>{ if(rnd()<.9) t.reg[d]=cont[i%cont.length]; });
     const parecer=['Participa das atividades com interesse, lê palavras simples e já escreve frases curtas com apoio.','Avançou na escrita silábica com valor sonoro; precisa de incentivo para concluir as atividades no tempo.','Lê pequenos textos com fluidez e produz textos curtos com sequência lógica. Ajuda os colegas.','Demonstra curiosidade, mas falta com frequência; a família foi chamada para conversar sobre a assiduidade.','Reconhece as letras do alfabeto e escreve o próprio nome; está em processo de compreensão do sistema de escrita.'];
     for(const [aa,mm] of Regras.mesesLetivos(t)){ const k=ds(aa,mm,1).slice(0,7); if(k>'2026-11') break; t.par[k]={}; t.alunos.forEach((a,i)=>{ if(rnd()<.8) t.par[k][a.id]=parecer[(i+mm)%parecer.length]; }); }
-    for(let b=1;b<=4;b++){ t.niv[b]={}; t.alunos.forEach((a,i)=>{ if(b===4) return; const base=a.ano===1?1:a.ano===2?2:3; t.niv[b][a.id]=Math.min(4, base+Math.floor((b-1+i%2)/2)); }); }
+    mesesNivel(t).filter(k=>k<='2026-11').forEach((k,mi)=>{ t.niv[k]={}; t.alunos.forEach((a,i)=>{ const base=a.ano===1?1:a.ano===2?2:3; t.niv[k][a.id]=Math.min(4, base+Math.floor((mi+i%3)/4)); }); });
+    t.ajuda='ANA CLARA SOUZA (1º ano) – ainda pré-silábica; reforço com alfabeto móvel e leitura diária com a família.\nEDUARDA MORAES LOPES (2º ano) – faltas frequentes atrasam o avanço; acompanhar com a coordenação.';
     t.alunos.forEach((a,i)=>{ a.situacao = a.sit==='T'?'TRANSFERIDO(A)':'CURSANDO'; });
     t.sync.pend=false;
     this.diaInicial='2026-11-27';
