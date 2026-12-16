@@ -42,6 +42,7 @@ O resultado final vem da coluna situação do monitoramento.
 - 1.4.1: linha "Ano / Ano Letivo" da lista de estudantes não quebra mais com nome de turma longo.
 - 1.5.0: envio automático mais espaçado (cerca de 10 min, e 1 a 2 min depois de mexer), para a central aguentar a rede toda (central v2.26, com fila).
 - 1.6.0: botão Instalar o diário neste aparelho (tela inicial e aba Turma) e link para a página inicial dos diários (todas as etapas).
+- 1.7.0: abre também as turmas do Diário do 6º ao 9º ano (códigos 69-).
 - 1.3.1: o professor informa a situação do estudante (T, D ou F; R = regular) com a data; vai para o monitoramento (vale a do gestor).
 - 1.2.0: brasão em vetor sem fundo branco (ícones e topo); acesso às turmas da Educação Infantil no mesmo aparelho.
 - 1.1.2: brasão da capa redesenhado em vetor (nítido em qualquer impressão).
