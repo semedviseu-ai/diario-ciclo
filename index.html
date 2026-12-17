@@ -337,7 +337,7 @@ table.c-hip{width:100%;border-collapse:collapse}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.7.0',
+  VERSAO: '1.8.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['1º Ano','2º Ano','3º Ano','1º ao 3º Ano (multisseriada)'],
@@ -774,7 +774,7 @@ const App = {
       return html;
     }
     html += `<div class="resumo-dia"><div><b style="color:var(--pres)">${p}</b><small>Compareceram</small></div><div><b style="color:var(--aus)">${a}</b><small>Faltas</small></div><div><b style="color:#b7791f">${j}</b><small>Faltas justif.</small></div><div><b>${ativos-p-a-j}</b><small>Sem marcar</small></div></div></div>`;
-    if(gest) html += `<div class="aviso">A frequência do ${Regras.bimDe(t,d)}º bimestre foi lançada ou corrigida pelo gestor no monitoramento. Para o monitoramento valem os números do gestor; o que você marcar aqui continua no diário impresso.</div>`;
+    if(gest) html += `<div class="aviso">A frequência do ${Regras.bimDe(t,d)}º bimestre foi corrigida pelo gestor no monitoramento depois do seu último lançamento, e lá está a dele. Vale sempre o último lançamento: se você marcar ou corrigir uma chamada deste bimestre aqui, a sua volta a valer.</div>`;
     html += `<div class="card"><div class="linha" style="margin-bottom:6px"><h2 style="margin:0">Chamada</h2><span class="esp"></span>
       <button class="btn peq" onclick="App.todosPresentes()">Todos C</button></div>`;
     if(!al.length) html += `<p class="sub">Nenhum estudante cadastrado. <a href="#turma" onclick="App.irPara('turma','criancas');return false">Cadastrar estudantes</a></p>`;
@@ -819,7 +819,7 @@ const App = {
     let h = `<div class="seg">${meses.map(([aa,mm])=>{const k=ds(aa,mm,1).slice(0,7);return `<button class="${k===this.mes?'on':''}" onclick="App.mes='${k}';App.render()">${MESES[mm-1].slice(0,3)}</button>`;}).join('')}</div>`;
     h += `<div class="kpis"><div class="kpi"><small>Aulas dadas</small><b>${au.dadas}</b></div><div class="kpi"><small>Aulas previstas</small><b>${au.previstas}</b></div>
       <div class="kpi"><small>Frequência do mês</small><b>${pctMes===null?'—':pctMes.toString().replace('.',',')+'%'}</b></div><div class="kpi"><small>Abaixo de ${CONFIG.MIN_FREQ}% no ano</small><b style="color:${alertas.length?'var(--aus)':'inherit'}">${alertas.length}</b></div></div>`;
-    if(gest) h += `<div class="aviso">Parte deste mês está num bimestre lançado ou corrigido pelo gestor no monitoramento. Para o monitoramento valem os números do gestor.</div>`;
+    if(gest) h += `<div class="aviso">Parte deste mês está num bimestre corrigido pelo gestor no monitoramento depois do seu último lançamento. Vale sempre o último lançamento: se você corrigir uma chamada aqui, a sua volta a valer.</div>`;
     h += `<div class="card" style="padding:10px"><div class="tab-wrap"><table class="grade"><thead><tr><th class="nome">Estudante</th>`;
     for(let i=1;i<=n;i++){ const d=ds(a,m,i), nl=!Regras.letivo(t,d); h+=`<th class="${nl?'nl':''}" title="${esc(Regras.motivoNaoLetivo(t,d)||'')}">${pad(i)}</th>`; }
     h += `<th>P</th><th>F</th><th>%</th></tr></thead><tbody>`;
@@ -871,7 +871,7 @@ const App = {
     const al=Regras.ordenados(t).filter(x=>!(x.sit && x.sitData && x.sitData<ini) && !(x.entrada && x.entrada>fim));
     const gest=b && (t.sync.gestorNivBims||[]).includes(b);
     let h=`<div class="seg">${meses.map(kk=>`<button class="${kk===k?'on':''}" onclick="App.mesNiv='${kk}';App.render()">${MESES[+kk.slice(5)-1].slice(0,3)}</button>`).join('')}</div>`;
-    if(gest) h+=`<div class="aviso">O nível de escrita do ${b}º bimestre foi lançado ou corrigido pelo gestor no monitoramento. Para o monitoramento valem os níveis do gestor; o que você marcar aqui continua no diário impresso.</div>`;
+    if(gest) h+=`<div class="aviso">O nível de escrita do ${b}º bimestre foi corrigido pelo gestor no monitoramento para algum estudante depois do seu último lançamento. Vale sempre o último lançamento: se você alterar aqui, o seu volta a valer.</div>`;
     const cont=[0,0,0,0,0]; let def=0; al.forEach(x=>{ const v=+nv[x.id]||0; cont[v]++; const e=esperadoNivel(x.ano,b); if(v && e && v<e) def++; });
     const aval=al.length-cont[0];
     h+=`<div class="kpis"><div class="kpi"><small>Avaliados</small><b>${aval} de ${al.length}</b></div>${NIVEIS.map(n=>`<div class="kpi"><small>${n.l}</small><b>${cont[n.v]}</b></div>`).join('')}</div>`;
@@ -985,7 +985,7 @@ const App = {
     const t=DB.t, x = id? t.alunos.find(a=>a.id===id) : {nome:'',nasc:'',sit:'',sitData:'',entrada:''};
     const bloq = t.modo==='central', sitGestor = bloq && !!x.sit && !x.sitProf;
     modal(`<h2>${id?'Editar estudante':'Adicionar estudante'}</h2>
-      ${bloq?`<div class="aviso info">O nome vem do monitoramento (só o gestor altera). Se o estudante sair da turma, informe aqui a situação e a data: ela vai para o monitoramento; se o gestor já tiver lançado outra, vale a do gestor.</div>`:''}${(t.sync.gestorSit||[]).includes(x.id)?'<div class="aviso">O gestor lançou outra situação para este estudante no monitoramento. Vale a do gestor.</div>':''}
+      ${bloq?`<div class="aviso info">O nome vem do monitoramento (só o gestor altera). Se o estudante sair da turma, informe aqui a situação e a data: ela vai para o monitoramento. Vale sempre o último lançamento, seu ou do gestor.</div>`:''}${(t.sync.gestorSit||[]).includes(x.id)?'<div class="aviso">O gestor lançou outra situação para este estudante no monitoramento depois de você. Vale sempre o último lançamento: se você alterar aqui, a sua volta a valer.</div>':''}
       <label class="campo"><span>Nome completo</span><input type="text" id="mNome" value="${esc(x.nome)}" ${bloq?'disabled':''}></label>
       <label class="campo"><span>Ano de estudo</span><select id="mAno" ${bloq?'disabled':''}><option value=""></option>${[1,2,3].map(n=>`<option value="${n}" ${+x.ano===n?'selected':''}>${n}º ano</option>`).join('')}</select></label>
       <div class="grade2"><label class="campo"><span>Data de nascimento</span><input type="date" id="mNasc" value="${x.nasc||''}"></label>

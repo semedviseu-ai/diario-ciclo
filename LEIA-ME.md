@@ -53,3 +53,4 @@ O resultado final vem da coluna situação do monitoramento.
   - Hipótese de escrita mensal com quadro impresso.
   - Páginas fixas novas, a partir do PDF do Word.
 - 1.0.0: primeira versão.
+- 1.8.0: vale sempre o último lançamento (do diário ou do gestor no monitoramento). Os avisos do app explicam isso.
