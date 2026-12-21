@@ -56,3 +56,4 @@ O resultado final vem da coluna situação do monitoramento.
 - 1.8.0: vale sempre o último lançamento (do diário ou do gestor no monitoramento). Os avisos do app explicam isso.
 - 1.8.1: o link do WhatsApp entra direto na turma também no 1º acesso (antes a página recarregava e pedia o código).
 - 1.8.2: reconhece também os códigos do diário da EJA (EJ-…).
+- 1.9.0: parecer do mês em dois campos curtos (uma evolução e um desafio); na impressão, Nº e nome do estudante mesclados e centralizados quando o parecer passa de uma linha, e o parecer de um estudante não se divide entre duas folhas.

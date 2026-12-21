@@ -49,6 +49,13 @@ label.campo span{display:block;font-size:12px;font-weight:600;color:var(--suave)
 input[type=text],input[type=date],input[type=number],input[type=url],select,textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:10px 12px;background:#fff;outline:none;transition:border .15s}
 input:focus,select:focus,textarea:focus{border-color:var(--verde-med)}
 textarea{resize:vertical;min-height:120px;line-height:1.5}
+.parbox{border:1.5px solid var(--linha);border-radius:10px;background:#fff;overflow:hidden}
+.parbox label{display:flex;align-items:center;gap:8px;padding:0 0 0 10px;border-left:5px solid}
+.parbox label span{font-size:12px;font-weight:700;width:62px;flex:none}
+.parbox .pev{border-left-color:#2e9d4f}.parbox .pev span{color:#1f7a3a}
+.parbox .pde{border-left-color:#d64545;border-top:1.5px solid var(--linha)}.parbox .pde span{color:#b42318}
+.parbox textarea{border:0;border-radius:0;padding:10px 12px 10px 0;background:transparent;min-height:0;resize:none;overflow:hidden;line-height:1.45}
+.parbox:focus-within{border-color:var(--verde-med)}
 .grade2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .grade4{display:grid;grid-template-columns:repeat(4,1fr);gap:0 12px}
 @media (max-width:600px){.grade2,.grade4{grid-template-columns:1fr 1fr}}
@@ -282,6 +289,8 @@ table.c-reg,table.c-par,table.c-res{width:100%;border-collapse:collapse}
 .c-par tr.prim td{border-top:.3mm solid #333}
 .c-par td.o{text-align:center;color:var(--ct)}
 .c-par td.n{font-size:9.5pt;text-overflow:ellipsis}
+.c-par td.o,.c-par td.n{vertical-align:middle;border-bottom:.3mm solid #333}
+.c-par td.n.m{white-space:normal;line-height:4.2mm}
 .c-assin{position:absolute;left:12mm;right:10mm;bottom:13mm;display:flex;align-items:flex-end;gap:6mm;font-size:10pt;color:var(--ct);border:.3mm solid #333;padding:7mm 3mm 2mm}
 .c-assin .dt{width:44mm}
 .c-assin .dt u{text-decoration:none;color:#000}
@@ -337,7 +346,7 @@ table.c-hip{width:100%;border-collapse:collapse}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.8.2',
+  VERSAO: '1.9.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['1º Ano','2º Ano','3º Ano','1º ao 3º Ano (multisseriada)'],
@@ -688,6 +697,7 @@ const App = {
     Sync.chip();
     const v = {dia:this.vDia, mes:this.vMes, aval:this.vAval, imp:this.vImp, turma:this.vTurma}[this.rota] || this.vDia;
     tela.innerHTML = v.call(this, t);
+    tela.querySelectorAll('.parbox textarea').forEach(el=>App.altura(el));
     if(this.rota==='turma' && this.subTurma){ const el=document.getElementById('sec-'+this.subTurma); if(el) el.scrollIntoView({block:'start'}); }
   },
 
@@ -858,14 +868,25 @@ const App = {
     const feitos=al.filter(x=>(pm[x.id]||'').trim()).length;
     let h=`<div class="seg">${meses.map(([aa,mm])=>{const kk=ds(aa,mm,1).slice(0,7);return `<button class="${kk===k?'on':''}" onclick="App.mesPar='${kk}';App.render()">${MESES[mm-1].slice(0,3)}</button>`;}).join('')}</div>`;
     h+=`<div class="card"><div class="linha"><h2 style="margin:0">Resumo dos pareceres · ${MESES[m-1]}</h2><span class="esp"></span><span class="tag ${feitos===al.length?'':'ama'}">${feitos} de ${al.length}</span></div>
-      <p class="sub" style="margin:4px 0 10px">Um parecer curto para cada estudante: avanços, dificuldades e o que foi combinado. Salva sozinho.</p>
+      <div class="aviso" style="margin:8px 0 10px">Escreva um <b>resumo curto</b>, uma frase em cada campo: <b style="color:#1f7a3a">uma evolução</b> (o que o estudante já conquistou) e <b style="color:#b42318">um desafio</b> (o que ainda precisa avançar). Salva sozinho.</div>
       <ul class="itens">${al.map(x=>{ const c=Regras.contPeriodo(t,x,ini,fim), pc=Regras.pct(c);
         return `<li style="display:block"><div class="linha" style="margin-bottom:6px"><span class="ord" style="font-weight:700;color:var(--suave)">${pad(x.ord)}</span><b style="font-weight:600" class="esp">${esc(x.nome)}</b>${x.ano?`<span class="tag cin">${x.ano}º ano</span>`:''}${pc!==null?`<span class="tag ${pc<CONFIG.MIN_FREQ?'red':''}">${Math.round(pc)}% freq.</span>`:''}</div>
-          <textarea rows="2" style="min-height:58px" placeholder="Parecer de ${esc(x.nome.split(' ')[0])} em ${MESES[m-1].toLowerCase()}…" oninput="App.salvarParecer('${x.id}',this.value)">${esc(pm[x.id]||'')}</textarea></li>`; }).join('')}</ul></div>`;
+          ${this.campoParecer(x, pm[x.id]||'')}</li>`; }).join('')}</ul></div>`;
     return h;
   },
-  salvarParecer(id, v){
-    const t=DB.t, k=this.mesPar; t.par=t.par||{}; t.par[k]=t.par[k]||{};
+  /* parecer = "evolução\ndesafio" (pareceres antigos: 1ª linha = evolução, o resto = desafio) */
+  partesParecer(v){ const L=String(v||'').replace(/\r/g,'').split('\n'); return [L[0]||'', L.slice(1).map(x=>x.trim()).filter(Boolean).join(' ')]; },
+  campoParecer(x, v){
+    const [ev,de]=this.partesParecer(v), n=esc(x.nome.split(' ')[0]);
+    return `<div class="parbox" data-id="${x.id}">
+      <label class="pev"><span>Evolução</span><textarea rows="1" maxlength="180" placeholder="Uma evolução de ${n} (ex.: já escreve o próprio nome)" onkeydown="if(event.key==='Enter')event.preventDefault()" oninput="App.salvarParecer('${x.id}',this)">${esc(ev)}</textarea></label>
+      <label class="pde"><span>Desafio</span><textarea rows="1" maxlength="180" placeholder="Um desafio de ${n} (ex.: separar as palavras na escrita)" onkeydown="if(event.key==='Enter')event.preventDefault()" oninput="App.salvarParecer('${x.id}',this)">${esc(de)}</textarea></label></div>`;
+  },
+  altura(el){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; },
+  salvarParecer(id, el){
+    const t=DB.t, k=this.mesPar, box=el.closest('.parbox'), [e1,e2]=box.querySelectorAll('textarea'); App.altura(el);
+    const ev=e1.value.replace(/\s+/g,' ').trim(), de=e2.value.replace(/\s+/g,' ').trim(), v=de?ev+'\n'+de:ev;
+    t.par=t.par||{}; t.par[k]=t.par[k]||{};
     if(v.trim()) t.par[k][id]=v; else delete t.par[k][id];
     clearTimeout(this.timer); this.timer=setTimeout(()=>DB.mudou(),600);
   },
@@ -1119,9 +1140,17 @@ const Print = {
       const k=ds(a,m,1).slice(0,7); if(!s.meses[k]) continue;
       const pm=(t.par||{})[k]||{}; const com=al.filter(x=>(pm[x.id]||'').trim()); if(!com.length) continue;
       L.push({mes:`Mês: <b>${MESES[m-1]} de ${a}</b>`});
-      com.forEach(x=>{ this.quebrar(pm[x.id], this.larguraParecer(), this.fonteParecer).forEach((l,i)=>L.push({n:i?'':pad(x.ord), nome:i?'':x.nome, ano:i?'':(x.ano||''), t:l, prim:!i})); });
+      com.forEach(x=>{ const q=this.quebrar(pm[x.id], this.larguraParecer(), this.fonteParecer); q.forEach((l,i)=>L.push({n:pad(x.ord), nome:x.nome, ano:x.ano||'', t:l, prim:!i, tam:q.length})); });
     }
-    return this.paginar(L, CONFIG.LINHAS_PARECER);
+    /* o parecer de um estudante não se divide entre duas folhas (se couber numa folha só) */
+    const N=CONFIG.LINHAS_PARECER, pags=[]; let p=[];
+    for(let i=0;i<L.length;i++){
+      const it=L[i], bloco = it.mes ? 1 + ((L[i+1]&&L[i+1].tam)||0) : (it.prim ? Math.min(it.tam, N) : 1);
+      if(p.length && (p.length===N || ((it.mes||it.prim) && p.length+bloco>N))){ pags.push(p); p=[]; }
+      p.push(it);
+    }
+    if(p.length) pags.push(p);
+    return pags;
   },
   PAGINAS_INICIO: ['p02'],
   PAGINAS_FIM: ['p42','p43','p44','p45'],
@@ -1210,8 +1239,13 @@ const Print = {
     const mx=this.mista(t);
     return this.paginarPareceres(t,s).map(p=>`<div class="pg" style="padding-top:12mm">
         <table class="c-par"><thead><tr><th style="width:9mm">Nº</th><th style="width:62mm">Relação do Estudante</th><th>Resumo dos Pareceres</th></tr></thead><tbody>${
-          p.map(l=> l.mes ? `<tr><td colspan="3" class="mes">${l.mes}</td></tr>`
-            : `<tr class="${l.prim?'prim':''}"><td class="o">${l.n}</td><td class="n">${esc(l.nome)}${mx&&l.ano?` <small>(${l.ano}º)</small>`:''}</td><td class="t">${esc(l.t)}</td></tr>`).join('')
+          p.map((l,i)=>{
+            if(l.mes) return `<tr><td colspan="3" class="mes">${l.mes}</td></tr>`;
+            const novo = l.prim || i===0 || p[i-1].mes || p[i-1].nome!==l.nome || p[i-1].n!==l.n;
+            if(!novo) return `<tr><td class="t">${esc(l.t)}</td></tr>`;
+            let k=1; while(i+k<p.length && !p[i+k].mes && !p[i+k].prim && p[i+k].n===l.n) k++;   // linhas do mesmo estudante nesta folha
+            return `<tr class="prim"><td class="o" rowspan="${k}">${l.n}</td><td class="n${k>1?' m':''}" rowspan="${k}">${esc(l.nome)}${mx&&l.ano?` <small>(${l.ano}º)</small>`:''}</td><td class="t">${esc(l.t)}</td></tr>`;
+          }).join('')
         }</tbody></table></div>`).join('');
   },
   pgResultado(t){
@@ -1273,7 +1307,7 @@ const Demo = {
     while(d<=fim){ if(Regras.letivo(t,d)){ t.freq[d]={}; t.alunos.forEach((a,i)=>{ if(!Regras.ativo(a,d)) return; const lim = i===4? .35 : i===13? .2 : .07; const r=rnd(); t.freq[d][a.id]= r<lim?'A': r<lim+.02?'J':'P'; }); } d=somaDias(d,1); }
     const cont=['Língua Portuguesa: leitura compartilhada do conto "A Bela Adormecida"; reconto oral e escrita coletiva do final da história (EF15LP15).','Matemática: contagem e agrupamentos de 10 com palitos; registro dos números até 50 no caderno (EF01MA01).','Língua Portuguesa: ditado de palavras com sílabas simples (CV) e correção coletiva no quadro; os do 3º ano produziram frases.','Ciências: partes do corpo humano e cuidados com a higiene; cartaz coletivo (EF01CI02).','Matemática: situações-problema de adição e subtração com o material dourado (EF02MA06).','História: linha do tempo da minha vida com fotos trazidas de casa (EF01HI01).','Arte: releitura de obra de Tarsila do Amaral com recorte e colagem.','Língua Portuguesa: alfabeto móvel — formação de palavras do campo semântico "frutas da região" (açaí, cupuaçu, bacuri).'];
     Object.keys(t.freq).forEach((d,i)=>{ if(rnd()<.9) t.reg[d]=cont[i%cont.length]; });
-    const parecer=['Participa das atividades com interesse, lê palavras simples e já escreve frases curtas com apoio.','Avançou na escrita silábica com valor sonoro; precisa de incentivo para concluir as atividades no tempo.','Lê pequenos textos com fluidez e produz textos curtos com sequência lógica. Ajuda os colegas.','Demonstra curiosidade, mas falta com frequência; a família foi chamada para conversar sobre a assiduidade.','Reconhece as letras do alfabeto e escreve o próprio nome; está em processo de compreensão do sistema de escrita.'];
+    const parecer=['Já lê palavras simples e escreve frases curtas com apoio.\nPrecisa separar as palavras ao escrever.','Avançou para a escrita silábica com valor sonoro.\nPrecisa concluir as atividades no tempo combinado.','Lê pequenos textos com fluência e produz textos curtos com sequência lógica.\nPrecisa revisar a ortografia de palavras com dígrafos.','Demonstra curiosidade e participa das rodas de leitura.\nPrecisa vir às aulas com mais regularidade.','Reconhece as letras do alfabeto e escreve o próprio nome.\nAinda não relaciona letra e som.'];
     for(const [aa,mm] of Regras.mesesLetivos(t)){ const k=ds(aa,mm,1).slice(0,7); if(k>'2026-11') break; t.par[k]={}; t.alunos.forEach((a,i)=>{ if(rnd()<.8) t.par[k][a.id]=parecer[(i+mm)%parecer.length]; }); }
     mesesNivel(t).filter(k=>k<='2026-11').forEach((k,mi)=>{ t.niv[k]={}; t.alunos.forEach((a,i)=>{ const base=a.ano===1?1:a.ano===2?2:3; t.niv[k][a.id]=Math.min(4, base+Math.floor((mi+i%3)/4)); }); });
     t.ajuda='ANA CLARA SOUZA (1º ano) – ainda pré-silábica; reforço com alfabeto móvel e leitura diária com a família.\nEDUARDA MORAES LOPES (2º ano) – faltas frequentes atrasam o avanço; acompanhar com a coordenação.';
