@@ -55,3 +55,4 @@ O resultado final vem da coluna situação do monitoramento.
 - 1.0.0: primeira versão.
 - 1.8.0: vale sempre o último lançamento (do diário ou do gestor no monitoramento). Os avisos do app explicam isso.
 - 1.8.1: o link do WhatsApp entra direto na turma também no 1º acesso (antes a página recarregava e pedia o código).
+- 1.8.2: reconhece também os códigos do diário da EJA (EJ-…).
