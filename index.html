@@ -346,7 +346,7 @@ table.c-hip{width:100%;border-collapse:collapse}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.10.0',
+  VERSAO: '1.11.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['1º Ano','2º Ano','3º Ano','1º ao 3º Ano (multisseriada)'],
@@ -1353,5 +1353,109 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 
 App.iniciar();
 </script>
+<script>
+/* ===== 1.11.0: Sugestão de parecer (evolução + desafio) para cada estudante, mês a mês =====
+   Usa o que já existe até o mês: o diagnóstico (Inicial, Meio do ano, Final — o mais recente que vale para o mês),
+   o nível de escrita lançado no mês e nos meses anteriores, e a frequência do mês.
+   Só preenche parecer em branco; o professor confere, ajusta e o texto salva como qualquer parecer. */
+const Sug = {
+  LEI_JA:['ainda não lê sílabas','lê sílabas','lê palavras','lê frases','lê pequenos textos','lê e compreende textos'],
+  LEI_PR:['ler sílabas','ler palavras','ler frases','ler pequenos textos','ler e compreender textos'],
+  ESC_JA:['','escreve o próprio nome','escreve palavras canônicas (ex.: BOLA)','escreve palavras não canônicas (ex.: PRATO)','produz textos curtos'],
+  ESC_PR:['escrever o próprio nome','escrever palavras canônicas (ex.: BOLA)','escrever palavras não canônicas (ex.: PRATO)','produzir textos curtos'],
+  MAT:{10:['se localiza no espaço (lateralidade)','trabalhar lateralidade e localização'],11:['classifica objetos por cor, forma e tamanho','classificar objetos por cor, forma e tamanho'],
+    12:['relaciona quantidades aos numerais','relacionar quantidades aos numerais'],13:['reconhece figuras geométricas planas','reconhecer figuras geométricas planas'],
+    14:['conta e escreve números de 0 a 10','contar e escrever números de 0 a 10'],15:['conta e escreve números até 100','contar e escrever números até 100'],
+    16:['resolve adição','resolver adição'],17:['resolve subtração','resolver subtração'],18:['resolve multiplicação','resolver multiplicação'],19:['resolve divisão','resolver divisão'],20:['lê gráficos','ler e interpretar gráficos']},
+  ORD_MAT_JA:[19,18,17,16,15,14,20,13,12,11,10], ORD_MAT_PR:[12,14,15,16,17,10,11,13,18,19,20],
+  deg(r,i,f){ let a=0,ok=false; for(let k=i;k<=f;k++){ if(r[k]!=='.') ok=true; if(r[k]==='S') a=k-i+1; } return ok?a:-1; },
+  chave(t){ return 'diarioCiclo.diag.'+(t.codigo||t.id||''); },
+  dados(t){ try{ return JSON.parse(localStorage.getItem(this.chave(t))||'null'); }catch(e){ return null; } },
+  async carregar(t){
+    if(t.modo!=='central' || !t.codigo || navigator.onLine===false) return this.dados(t);
+    try{ const j=await Sync.chamar({acao:'diagAbrir', codigo:t.codigo}); const o={em:Date.now(), alunos:j.alunos||[], regs:j.regs||[]};
+      try{ localStorage.setItem(this.chave(t), JSON.stringify(o)); }catch(e){} return o; }
+    catch(e){ return this.dados(t); }
+  },
+  /* registros do diagnóstico do estudante: {D1:{r,q}, D2:..., D3:...} — pelo id; se não achar, pelo nome */
+  doAluno(D, x){
+    if(!D) return {}; const nm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+    let id=x.id; if(!D.regs.some(g=>g.id===id)){ const a=(D.alunos||[]).find(a=>nm(a.nome)===nm(x.nome)); if(a) id=a.id; }
+    const o={}; D.regs.forEach(g=>{ if(g.id===id && /^[SN.]{21}$/.test(g.r) && /[SN]/.test(g.r)) o[g.m]={r:g.r,q:g.q}; }); return o;
+  },
+  /* qual momento do diagnóstico vale para o mês: Inicial; do 3º bimestre em diante, Meio do ano; do 4º em diante, Final (se já houver) */
+  momento(t, k, M){
+    const b=this.bimMes(t,k), ordem=b>=4?['D3','D2','D1']:b>=3?['D2','D1']:['D1'];
+    for(const m of ordem) if(M[m]) return m; return null;
+  },
+  nivelAte(t, x, k){ let at=null, ant=null; const ms=Object.keys(t.niv||{}).filter(m=>m<=k).sort();
+    for(const m of ms){ const v=+((t.niv[m]||{})[x.id]||0); if(!v) continue; if(m===k) at={m,v}; else ant={m,v}; }
+    if(!at && ant){ at=ant; ant=null; const ms2=ms.filter(m=>m<at.m); for(const m of ms2){ const v=+((t.niv[m]||{})[x.id]||0); if(v) ant={m,v}; } }
+    return {at, ant};
+  },
+  junta(l){ return l.length<2?(l[0]||''):l.slice(0,-1).join(', ')+' e '+l[l.length-1]; },
+  cabe(lista, prefixo, fim){ let pk=[]; for(const p of lista){ const n=pk.concat(p); if((prefixo+this.junta(n)+fim).length>180) break; pk=n; } return pk.length?prefixo+this.junta(pk)+fim:''; },
+  bimMes(t,k){ let b=1; for(let i=0;i<4;i++){ const x=t.bim&&t.bim[i]; if(x && x.ini<=k+'-31') b=i+1; } return b; },
+  gerar(t, x, k, D){
+    const M=this.doAluno(D, x), mo=this.momento(t,k,M), R=mo?M[mo]:null, ant=mo==='D3'?(M.D2||M.D1):mo==='D2'?M.D1:null;
+    const N=this.nivelAte(t,x,k), [a,m]=k.split('-').map(Number), c=Regras.contPeriodo(t,x,k+'-01',k+'-31'), pc=Regras.pct(c);
+    const b=this.bimMes(t,k), esp=esperadoNivel(x.ano,b), NV=v=>NIVEIS[v-1].l.toLowerCase();
+    if(!R && !N.at) return null;
+    const ev=[], de=[];
+    /* evolução: primeiro o que mudou; depois o que já domina */
+    if(N.at && N.ant && N.at.v>N.ant.v) ev.push('avançou na escrita do nível '+NV(N.ant.v)+' para o '+NV(N.at.v));
+    if(R && ant){ const l1=this.deg(ant.r,5,9), l2=this.deg(R.r,5,9), e1=this.deg(ant.r,1,4), e2=this.deg(R.r,1,4);
+      if(l2>l1 && l2>0) ev.push('avançou na leitura e agora '+this.LEI_JA[l2]);
+      if(e2>e1 && e2>0 && !(N.at && N.ant && N.at.v>N.ant.v)) ev.push('avançou na escrita e agora '+this.ESC_JA[e2]);
+      const nov=this.ORD_MAT_JA.find(i=>R.r[i]==='S' && ant.r[i]!=='S'); if(nov!=null) ev.push('passou a '+this.MAT[nov][1]);
+    }
+    if(ev.length<2 && R){ const l=this.deg(R.r,5,9), e=this.deg(R.r,1,4);
+      const ja=()=>ev.some(s=>s.startsWith('já '))?'':'já ';
+      if(l>0 && !ev.some(s=>/leitura/.test(s))) ev.push(ja()+this.LEI_JA[l]);
+      if(e>0 && !ev.some(s=>/escrita/.test(s))) ev.push(ja()+this.ESC_JA[e]);
+      if(R.q!=null && R.q>0 && ev.length<3) ev.push((R.q>=26?'reconhece todas as letras do alfabeto':'reconhece '+R.q+' letras do alfabeto'));
+      const mt=this.ORD_MAT_JA.find(i=>R.r[i]==='S'); if(mt!=null && !ev.some(s=>s.startsWith('passou a'))) ev.push(this.MAT[mt][0]);
+    }
+    if(!ev.length && N.at) ev.push('está no nível '+NV(N.at.v)+' de escrita');
+    /* desafio: o próximo passo de cada área */
+    if(N.at && esp && N.at.v<esp) de.push('alcançar o nível '+NV(esp)+' na escrita (esperado para o '+(x.ano||'')+'º ano)');
+    if(R){ const l=this.deg(R.r,5,9), e=this.deg(R.r,1,4);
+      if(l>=0 && l<5) de.push(this.LEI_PR[l]);
+      if(e>=0 && e<4 && !(N.at && esp && N.at.v<esp)) de.push(this.ESC_PR[e]);
+      if(R.q!=null && R.q<26 && l<2) de.push('reconhecer todas as letras do alfabeto');
+      const mp=this.ORD_MAT_PR.find(i=>R.r[i]==='N'); if(mp!=null) de.push(this.MAT[mp][1]);
+    }
+    if(!de.length && N.at && N.at.v<4) de.push('avançar na escrita para o nível '+NV(N.at.v+1));
+    if(pc!=null && pc<CONFIG.MIN_FREQ) de.unshift('frequentar mais as aulas ('+Math.round(pc)+'% de presença no mês)');
+    const nome=x.nome.split(' ')[0].charAt(0)+x.nome.split(' ')[0].slice(1).toLowerCase();
+    const E=ev.length?this.cabe(ev.slice(0,3), nome+' ', '.'):'', S=de.length?this.cabe(de.slice(0,3),'Precisa ','.'):'';
+    return E||S ? {ev:E.charAt(0).toUpperCase()+E.slice(1), de:S, base:[mo?{D1:'diagnóstico inicial',D2:'diagnóstico do meio do ano',D3:'diagnóstico final'}[mo]:'',N.at?'nível de escrita de '+MESES[+N.at.m.slice(5)-1].toLowerCase():'',pc!=null?'frequência do mês':''].filter(Boolean).join(', ')} : null;
+  },
+  preenche(box, s){ const [e1,e2]=box.querySelectorAll('textarea'); e1.value=s.ev; e2.value=s.de; App.salvarParecer(box.dataset.id, e1); App.altura(e1); App.altura(e2);
+    box.style.outline='2px solid #f3dd9c'; box.title='Sugestão a partir de: '+s.base+'. Confira e ajuste.'; },
+  async todos(btn){
+    const t=DB.t; if(btn){ btn.disabled=true; btn.textContent='Buscando o diagnóstico…'; }
+    const D=await this.carregar(t); let n=0, sem=0;
+    document.querySelectorAll('.parbox').forEach(box=>{ const [e1,e2]=box.querySelectorAll('textarea'); if(e1.value.trim()||e2.value.trim()) return;
+      const x=t.alunos.find(a=>a.id===box.dataset.id); const s=x&&this.gerar(t,x,App.mesPar,D); if(s){ this.preenche(box,s); n++; } else sem++; });
+    if(btn){ btn.disabled=false; btn.textContent='✨ Sugerir pareceres em branco'; }
+    toast(n?n+' parecer(es) sugerido(s). Confira e ajuste cada um.'+(sem?' '+sem+' sem diagnóstico nem nível de escrita até este mês.':''):(sem?'Nenhum estudante em branco tem diagnóstico ou nível de escrita até este mês.':'Todos os pareceres do mês já estão preenchidos.'));
+  },
+  async um(id){
+    const t=DB.t, box=document.querySelector('.parbox[data-id="'+id+'"]'); if(!box) return; const [e1,e2]=box.querySelectorAll('textarea');
+    if((e1.value.trim()||e2.value.trim()) && !confirm('Substituir o parecer escrito por uma sugestão?')) return;
+    const D=await this.carregar(t), x=t.alunos.find(a=>a.id===id), s=x&&this.gerar(t,x,App.mesPar,D);
+    if(!s){ toast('Ainda não há diagnóstico nem nível de escrita deste estudante até este mês.'); return; } this.preenche(box,s); toast('Sugestão colocada. Confira e ajuste.');
+  }
+};
+(function(){ const o=App.vPareceres;
+  App.vPareceres=function(t){ let h=o.apply(this,arguments);
+    const bar=`<div class="aviso info" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 10px"><span style="flex:1;min-width:220px">✨ <b>Sugestão de parecer</b>: monta a evolução e o desafio de cada estudante com o que já existe até este mês — diagnóstico (leitura, escrita e matemática), nível de escrita e frequência. Só preenche quem está em branco; confira e ajuste.</span><button class="btn peq pri" onclick="Sug.todos(this)">✨ Sugerir pareceres em branco</button></div>`;
+    h=h.replace('<ul class="itens">', bar+'<ul class="itens">');
+    return h.replace(/<div class="parbox" data-id="([^"]+)">/g,(m0,id)=>`<button class="btn peq" style="margin:0 0 6px" onclick="Sug.um('${id}')">✨ sugerir</button>`+m0);
+  };
+})();
+</script>
+
 </body>
 </html>
