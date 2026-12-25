@@ -346,7 +346,7 @@ table.c-hip{width:100%;border-collapse:collapse}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.11.0',
+  VERSAO: '1.12.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['1º Ano','2º Ano','3º Ano','1º ao 3º Ano (multisseriada)'],
@@ -858,7 +858,7 @@ const App = {
   /* ---------- AVALIAÇÃO: pareceres do mês + nível de escrita do bimestre ---------- */
   vAval(t){
     const modo=this.modoAval||'par';
-    let h = `<div class="seg"><button class="${modo==='par'?'on':''}" onclick="App.modoAval='par';App.render()">Pareceres do mês</button><button class="${modo==='niv'?'on':''}" onclick="App.modoAval='niv';App.render()">Nível de escrita</button>${t.modo==='central'?`<button onclick="location.href='../diagnostico-ciclo/#entrar='+encodeURIComponent('${esc(t.codigo)}')">Diagnóstico ↗</button>`:''}</div>`;
+    let h = `<div class="seg"><button class="${modo==='par'?'on':''}" onclick="App.modoAval='par';App.render()">Pareceres do mês</button><button class="${modo==='niv'?'on':''}" onclick="App.modoAval='niv';App.render()">Nível de escrita</button>${t.modo==='central'||t.modo==='demo'?`<button onclick="location.href='../diagnostico-ciclo/${t.modo==='demo'?"#exemplo'":"#entrar='+encodeURIComponent('"+esc(t.codigo)+"')"}">Diagnóstico ↗</button>`:''}</div>`;
     return h + (modo==='par' ? this.vPareceres(t) : this.vNiveis(t));
   },
   vPareceres(t){
@@ -946,7 +946,7 @@ const App = {
     h += ck('par','Resumo dos pareceres','Só os estudantes com parecer em cada mês, um mês depois do outro');
     if(s.freq||s.reg||s.par) h += `<div class="meses-ck">${meses.map(([a,m])=>{const k=ds(a,m,1).slice(0,7);return `<label><input type="checkbox" ${s.meses[k]?'checked':''} onchange="App.selImp.meses['${k}']=this.checked;App.render()">${MESES[m-1].slice(0,3)}</label>`;}).join('')}</div>`;
     h += ck('hip','Hipóteses de escrita','Quadro mês a mês: estudantes avaliados e quantos em cada nível (PS, SI, SA, AL), com os que precisam de mais ajuda');
-    h += ck('res','Frequência anual e resultado final','Presenças e faltas por bimestre, frequência anual e o resultado final que está no monitoramento');
+    h += ck('res','Frequência anual e resultado final','Presenças e faltas por bimestre, frequência anual e resultado final (PROGRESSÃO ou, com frequência abaixo de 75%, RETIDO). O resultado aparece quando o 4º bimestre é fechado no monitoramento');
     h += `<button class="btn pri bloco" style="margin-top:14px" onclick="Print.imprimir()" ${pags?'':'disabled'}>Imprimir / salvar em PDF</button>
       <p class="sub" style="font-size:12px;margin:8px 0 0">Na janela de impressão, escolha papel A4, margens "Nenhuma" e ative "Gráficos de fundo" para as cores saírem.</p></div>`;
     return h;
@@ -1250,6 +1250,7 @@ const Print = {
         }</tbody></table></div>`).join('');
   },
   pgResultado(t){
+    if(t.modo==='demo') Demo.fecha(t);
     const al=Regras.ordenados(t), linhas=Math.max(40, al.length), alt=Math.min(5.3, 214/linhas);
     let rows='';
     for(let r=0;r<linhas;r++){
@@ -1271,7 +1272,9 @@ const Print = {
   },
   resultadoFinal(x){ // vem do monitoramento: só o que já é resultado (não "cursando")
     const s=String(x.situacao||'').toUpperCase();
-    if(/^APROVADO|^REPROVADO|TRANSFERID|DESISTENTE|FALECID/.test(s)) return s.replace('(A)','');
+    if(/^APROVADO/.test(s)) return 'PROGRESSÃO';            // Ciclo: progressão; só a frequência abaixo do mínimo retém
+    if(/^REPROVADO/.test(s)) return 'RETIDO';
+    if(/TRANSFERID|DESISTENTE|FALECID/.test(s)) return s.replace('(A)','');
     if(x.sit) return SIT[x.sit].toUpperCase();
     return '';
   },
@@ -1297,6 +1300,8 @@ const Print = {
 /* ---------------- turma de demonstração (nomes fictícios) ---------------- */
 const Demo = {
   diaInicial:null,
+  /* exemplo com o ano já fechado, para o resultado final aparecer na impressão */
+  fecha(t){ t.alunos.forEach(a=>{ const pc=Regras.pct(Regras.contPeriodo(t,a,t.bim[0].ini,t.bim[3].fim)); a.situacao = a.sit==='T'?'TRANSFERIDO(A)':pc!==null&&pc<CONFIG.MIN_FREQ?'REPROVADO POR FREQUÊNCIA':'APROVADO'; }); },
   gerar(){
     const ano=2026, t=novaTurma({codigo:'DEMO', modo:'demo', escola:'E.M.E.F. ESCOLA DE DEMONSTRAÇÃO', inep:'15000000', professor:'PROFESSORA DE TESTE', diretor:'DIRETOR DE TESTE', ano, grupo:'1º ao 3º Ano (multisseriada)', turma:'A', turno:'Manhã'});
     const nomes=['ANA CLARA SOUZA','BERNARDO LIMA COSTA','CAMILA ALVES PEREIRA','DANIEL RODRIGUES SANTOS','EDUARDA MORAES LOPES','FELIPE FERREIRA GOMES','GABRIELA CARDOSO RIBEIRO','HEITOR GABRIEL NUNES','ISABELA BARBOSA MENDES','JOÃO PEDRO CASTRO','KAUÃ MONTEIRO DIAS','LARISSA ARAÚJO FREITAS','MATEUS TEIXEIRA ROCHA','NICOLE PINTO MACHADO','OTÁVIO CORREIA BATISTA','PIETRA SANTANA REIS','RAFAEL CAMPOS MOURA','SARA NASCIMENTO CRUZ','TOMÁS OLIVEIRA PRADO','VITÓRIA CUNHA BRITO','YAN BEZERRA FARIAS','ZOE MARQUES PINHEIRO'];
@@ -1312,7 +1317,7 @@ const Demo = {
     for(const [aa,mm] of Regras.mesesLetivos(t)){ const k=ds(aa,mm,1).slice(0,7); if(k>'2026-11') break; t.par[k]={}; t.alunos.forEach((a,i)=>{ if(rnd()<.8) t.par[k][a.id]=parecer[(i+mm)%parecer.length]; }); }
     mesesNivel(t).filter(k=>k<='2026-11').forEach((k,mi)=>{ t.niv[k]={}; t.alunos.forEach((a,i)=>{ const base=a.ano===1?1:a.ano===2?2:3; t.niv[k][a.id]=Math.min(4, base+Math.floor((mi+i%3)/4)); }); });
     t.ajuda='ANA CLARA SOUZA (1º ano) – ainda pré-silábica; reforço com alfabeto móvel e leitura diária com a família.\nEDUARDA MORAES LOPES (2º ano) – faltas frequentes atrasam o avanço; acompanhar com a coordenação.';
-    t.alunos.forEach((a,i)=>{ a.situacao = a.sit==='T'?'TRANSFERIDO(A)':'CURSANDO'; });
+    this.fecha(t);
     t.sync.pend=false;
     this.diaInicial='2026-11-27';
     return t;
@@ -1370,7 +1375,10 @@ const Sug = {
   ORD_MAT_JA:[19,18,17,16,15,14,20,13,12,11,10], ORD_MAT_PR:[12,14,15,16,17,10,11,13,18,19,20],
   deg(r,i,f){ let a=0,ok=false; for(let k=i;k<=f;k++){ if(r[k]!=='.') ok=true; if(r[k]==='S') a=k-i+1; } return ok?a:-1; },
   chave(t){ return 'diarioCiclo.diag.'+(t.codigo||t.id||''); },
-  dados(t){ try{ return JSON.parse(localStorage.getItem(this.chave(t))||'null'); }catch(e){ return null; } },
+  /* demonstração: usa o diagnóstico de exemplo, se já foi aberto neste aparelho */
+  dadosDemo(){ try{ const d=JSON.parse(localStorage.getItem('diagCiclo.v1')||'null').turmas.DEMO; if(!d) return null; const regs=[];
+    Object.keys(d.regs).forEach(m=>Object.keys(d.regs[m]).forEach(id=>regs.push(Object.assign({id,m},d.regs[m][id])))); return {alunos:d.alunos, regs}; }catch(e){ return null; } },
+  dados(t){ if(t.modo==='demo') return this.dadosDemo(); try{ return JSON.parse(localStorage.getItem(this.chave(t))||'null'); }catch(e){ return null; } },
   async carregar(t){
     if(t.modo!=='central' || !t.codigo || navigator.onLine===false) return this.dados(t);
     try{ const j=await Sync.chamar({acao:'diagAbrir', codigo:t.codigo}); const o={em:Date.now(), alunos:j.alunos||[], regs:j.regs||[]};
