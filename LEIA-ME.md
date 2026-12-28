@@ -59,3 +59,4 @@ O resultado final vem da coluna situação do monitoramento.
 - 1.9.0: parecer do mês em dois campos curtos (uma evolução e um desafio); na impressão, Nº e nome do estudante mesclados e centralizados quando o parecer passa de uma linha, e o parecer de um estudante não se divide entre duas folhas.
 - 1.9.1: reconhece também os códigos do diário da EJA 3ª e 4ª etapa (E3-…).
 - 1.12.1: proteção contra clique repetido (o botão fica travado até a central responder; pedido igual não vai duas vezes; prazo máximo de 3 minutos). Não desfazer.
+- 1.13.0: o INEP da escola já vem preenchido (lista `INEPS`, a mesma do Monitoramento) e o(a) diretor(a) vem da central (arquivo EscolaDiario.gs do Apps Script). O que vem pronto fica travado. Não desfazer.
