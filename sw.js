@@ -1,12 +1,12 @@
 /* Service worker do Diário do Ciclo: guarda o app no aparelho para funcionar sem internet.
    Ao publicar uma versão nova, mude o número abaixo. */
-const VERSAO = 'diario-ciclo-v1.14.0';
+const VERSAO = 'diario-ciclo-v1.15.0';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   // páginas fixas do diário impresso (hino, apresentação, orientações, objetivos)
   ...['capa','p02','p42','p43','p44','p45'].map(p => './paginas/' + p + '.svg')];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)));
+  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache: 'reload' })))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('diario-ciclo-') && k !== VERSAO)   /* só os caches DESTE app: o mesmo endereço também hospeda o outro diário */.map(k => caches.delete(k)))).then(() => self.clients.claim()));
