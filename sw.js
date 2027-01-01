@@ -1,7 +1,7 @@
 /* Service worker do Diário do Ciclo: guarda o app no aparelho para funcionar sem internet.
    Ao publicar uma versão nova, mude o número abaixo. */
-const VERSAO = 'diario-ciclo-v1.17.0';
-const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+const VERSAO = 'diario-ciclo-v1.17.1';
+const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png',
   // páginas fixas do diário impresso (hino, apresentação, orientações, objetivos)
   ...['capa','p02','p42','p43','p44','p45'].map(p => './paginas/' + p + '.svg')];
 
